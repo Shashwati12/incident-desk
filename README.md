@@ -1,6 +1,6 @@
 # Incident Desk
 
-[![CI](https://github.com/shashwati-12/incident-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/shashwati-12/incident-desk/actions/workflows/ci.yml)
+[![CI](https://github.com/Shashwati12/incident-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/Shashwati12/incident-desk/actions/workflows/ci.yml)
 
 Incident Desk helps small engineering teams track outages from the first report to the fix.
 
@@ -56,7 +56,7 @@ You need [Node.js](https://nodejs.org) 20.19 or newer, and either [Docker](https
 **1. Get the code and install the packages**
 
 ```bash
-git clone https://github.com/shashwati-12/incident-desk.git
+git clone https://github.com/Shashwati12/incident-desk.git
 cd incident-desk
 npm install
 ```
