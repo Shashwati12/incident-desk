@@ -54,6 +54,8 @@ export const api = {
   getStats: () => request('GET', '/stats'),
 
   listIncidents: (filters) => request('GET', `/incidents${toQueryString(filters)}`),
+  // A link rather than a request, so the browser downloads the file itself.
+  exportIncidentsUrl: (filters) => `/api/incidents/export${toQueryString(filters)}`,
   getIncident: (id) => request('GET', `/incidents/${id}`),
   createIncident: (data) => request('POST', '/incidents', data),
   updateIncident: (id, data) => request('PATCH', `/incidents/${id}`, data),

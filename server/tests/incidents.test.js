@@ -213,3 +213,167 @@ describe('deleting incidents', () => {
     await admin.agent.get(`/api/incidents/${id}`).expect(404);
   });
 });
+
+const CSV_HEADER = [
+  'ID',
+  'Title',
+  'Status',
+  'Severity',
+  'Service',
+  'Assignee',
+  'Reporter',
+  'Created',
+  'Resolved',
+  'Description',
+];
+
+// Splits an export into rows of plain cells. Every cell is quoted, and "" inside
+// a cell stands for one quote, so a comma inside quotes does not start a new cell.
+function csvRows(response) {
+  expect(response.text.startsWith('\uFEFF')).toBe(true);
+  return response.text
+    .slice(1)
+    .split('\r\n')
+    .map((line) => {
+      const cells = [...line.matchAll(/"((?:[^"]|"")*)"(?:,|$)/g)].map(([, cell]) =>
+        cell.replaceAll('""', '"'),
+      );
+      expect(cells).toHaveLength(CSV_HEADER.length);
+      return cells;
+    });
+}
+
+const exportCsv = (agent, query = {}) => agent.get('/api/incidents/export').query(query);
+
+describe('exporting incidents', () => {
+  it('requires a login', async () => {
+    await request(app).get('/api/incidents/export').expect('Content-Type', /json/).expect(401);
+  });
+
+  it('downloads one row per incident, newest first', async () => {
+    const { agent } = await loginAs('member', 'Riya');
+    const { user: mohit } = await loginAs('member', 'Mohit');
+    const service = (await createService('Checkout API')).id;
+    const older = await createIncident(agent, { service, title: 'Login is slow', severity: 'low' });
+    const newer = await createIncident(agent, { service, assignee: mohit.id });
+
+    const response = await exportCsv(agent).expect(200);
+    expect(response.headers['content-type']).toBe('text/csv; charset=utf-8');
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(response.headers['content-disposition']).toMatch(
+      /^attachment; filename=incidents-\d{4}-\d{2}-\d{2}\.csv$/,
+    );
+
+    const row = (incident, assignee) => [
+      incident._id,
+      incident.title,
+      'open',
+      incident.severity,
+      'Checkout API',
+      assignee,
+      'Riya',
+      incident.createdAt,
+      '',
+      incident.description,
+    ];
+    expect(csvRows(response)).toEqual([CSV_HEADER, row(newer, 'Mohit'), row(older, '')]);
+  });
+
+  it('applies the same filters as the list', async () => {
+    const { agent } = await loginAs();
+    const service = (await createService()).id;
+    await createIncident(agent, { service, title: 'Login is slow', severity: 'low' });
+    await createIncident(agent, { service, title: 'Checkout (EU) is down', severity: 'critical' });
+    const resolved = await createIncident(agent, {
+      service,
+      title: 'Checkout total is wrong',
+      severity: 'low',
+    });
+    // On its own service, with an assignee, so those two filters have something to exclude.
+    const { user: mohit } = await loginAs('member', 'Mohit');
+    await createIncident(agent, { title: 'Search is down', severity: 'high', assignee: mohit.id });
+    await setStatus(agent, resolved._id, 'investigating').expect(200);
+    const { body } = await setStatus(agent, resolved._id, 'resolved', RESOLUTION).expect(200);
+
+    const exported = async (query) => csvRows(await exportCsv(agent, query).expect(200)).slice(1);
+    const titles = async (query) => (await exported(query)).map((row) => row[1]);
+    const listed = async (query) => {
+      const response = await agent.get('/api/incidents').query(query).expect(200);
+      return response.body.incidents.map((incident) => incident.title);
+    };
+
+    expect(await titles({ severity: 'critical' })).toEqual(['Checkout (EU) is down']);
+    expect(await titles({ search: '(eu)' })).toEqual(['Checkout (EU) is down']);
+    expect(await titles({ status: 'unresolved' })).toEqual([
+      'Search is down',
+      'Checkout (EU) is down',
+      'Login is slow',
+    ]);
+    expect(await titles({ service })).toHaveLength(3);
+    expect(await titles({ assignee: mohit.id })).toEqual(['Search is down']);
+    for (const query of [
+      {},
+      { search: 'checkout' },
+      { search: 'checkout', severity: 'low' },
+      { status: 'unresolved' },
+      { service },
+      { assignee: mohit.id },
+    ]) {
+      expect(await titles(query)).toEqual(await listed(query));
+    }
+
+    const [resolvedRow] = await exported({ status: 'resolved' });
+    expect(resolvedRow[2]).toBe('resolved');
+    expect(resolvedRow[8]).toBe(body.incident.resolvedAt);
+  });
+
+  it('returns every match instead of one page', async () => {
+    const { agent } = await loginAs();
+    const service = (await createService()).id;
+    await Promise.all(Array.from({ length: 11 }, () => createIncident(agent, { service })));
+    expect(csvRows(await exportCsv(agent).expect(200))).toHaveLength(12);
+  });
+
+  it('rejects page, limit and filters it does not understand', async () => {
+    const { agent } = await loginAs();
+    await exportCsv(agent, { page: 1 }).expect(400);
+    await exportCsv(agent, { limit: 10 }).expect(400);
+    await exportCsv(agent, { priority: 'high' }).expect(400);
+    await exportCsv(agent, { status: 'broken' }).expect(400);
+  });
+
+  it('makes cells that start like a formula show as text', async () => {
+    const { agent } = await loginAs();
+    const titles = [
+      '=HYPERLINK("http://evil","x")',
+      '+1 555 0100',
+      '-1 day outage',
+      '@SUM(A1:A9)',
+      'Total = 2+2',
+    ];
+    for (const title of titles) await createIncident(agent, { title });
+
+    const response = await exportCsv(agent).expect(200);
+    expect(csvRows(response).slice(1).map((row) => row[1])).toEqual([
+      'Total = 2+2',
+      "'@SUM(A1:A9)",
+      "'-1 day outage",
+      "'+1 555 0100",
+      `'=HYPERLINK("http://evil","x")`,
+    ]);
+    expect(response.text).toContain(`"'=HYPERLINK(""http://evil"",""x"")"`);
+  });
+
+  it('keeps a title with commas and quotes in one cell', async () => {
+    const { agent } = await loginAs();
+    const title = 'Checkout, "EU" region is down';
+    const description = 'Says "card declined", then times out.';
+    await createIncident(agent, { title, description });
+
+    const response = await exportCsv(agent).expect(200);
+    expect(response.text).toContain('"Checkout, ""EU"" region is down"');
+    const [, row] = csvRows(response);
+    expect(row[1]).toBe(title);
+    expect(row[9]).toBe(description);
+  });
+});

@@ -1,12 +1,14 @@
 import { Router } from 'express';
 import * as controller from '../controllers/incidentController.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
+import { exportLimiter } from '../middleware/rateLimit.js';
 import { validate } from '../middleware/validate.js';
 import { idParams } from '../validators/common.js';
 import {
   addUpdateSchema,
   changeStatusSchema,
   createIncidentSchema,
+  exportIncidentsSchema,
   listIncidentsSchema,
   updateIncidentSchema,
 } from '../validators/incidentValidators.js';
@@ -17,6 +19,13 @@ incidentRoutes.use(requireAuth);
 
 incidentRoutes.get('/', validate({ query: listIncidentsSchema }), controller.list);
 incidentRoutes.post('/', validate({ body: createIncidentSchema }), controller.create);
+// Before '/:id', which would read "export" as an incident id.
+incidentRoutes.get(
+  '/export',
+  exportLimiter,
+  validate({ query: exportIncidentsSchema }),
+  controller.exportCsv,
+);
 incidentRoutes.get('/:id', validate({ params: idParams }), controller.get);
 incidentRoutes.patch(
   '/:id',

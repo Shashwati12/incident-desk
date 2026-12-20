@@ -16,12 +16,13 @@ Incident Desk helps small engineering teams track outages from the first report 
 - **Incidents:** report, edit, assign, search, filter and page through incidents. Filters are kept in the address, so a filtered list can be shared.
 - **Status workflow:** `open`, then `investigating`, then `resolved`. Steps cannot be skipped, resolving requires an explanation, and a resolved incident can be reopened.
 - **Timeline:** every update, edit and status change is recorded with its author and time.
+- **CSV export:** download every incident that matches the current filters, for a spreadsheet or a report.
 - **Dashboard:** open work by severity and service, incidents without an assignee, and average time to resolve.
 - **Works everywhere:** usable on phones, and follows the light or dark setting of your device.
 
 | Action | Member | Admin |
 |---|:-:|:-:|
-| View, report, edit and assign incidents | ✓ | ✓ |
+| View, report, edit, assign and export incidents | ✓ | ✓ |
 | Post updates and change status | ✓ | ✓ |
 | Delete incidents | | ✓ |
 | Add, edit and delete services | | ✓ |
@@ -142,6 +143,7 @@ server/src
   controllers/  turn a request into a response
   services/     business rules
   models/       database structure
+  utils/        CSV writer and error type
   middleware/   login check, validation, rate limit, errors
   scripts/      sample data
 server/tests/   API tests
@@ -173,6 +175,7 @@ All addresses start with `/api`. Everything except `health`, `config`, `register
 | GET | `/auth/me` | Current user | Logged in |
 | GET | `/incidents` | List. Accepts `status`, `severity`, `service`, `assignee`, `search`, `page`, `limit` | Logged in |
 | POST | `/incidents` | Report an incident | Logged in |
+| GET | `/incidents/export` | Download as CSV. Accepts the same filters, except `page` and `limit` | Logged in |
 | GET | `/incidents/:id` | One incident with its timeline | Logged in |
 | PATCH | `/incidents/:id` | Edit details or assignee | Logged in |
 | POST | `/incidents/:id/status` | Change status | Logged in |
@@ -199,12 +202,56 @@ Errors always have the same shape, so the website can show each message next to 
 
 ## Testing
 
-`npm test` runs the API tests against a real MongoDB, in a separate `incident-desk-test` database. They cover registration and login, roles, validation, searching and filtering, the status workflow, two people changing a status at the same time, and the dashboard numbers. GitHub Actions runs the linter, the tests and the production build on every push.
+`npm test` runs the API tests against a real MongoDB, in a separate `incident-desk-test` database. They cover registration and login, roles, validation, searching and filtering, the status workflow, two people changing a status at the same time, the CSV export, and the dashboard numbers. GitHub Actions runs the linter, the tests and the production build on every push.
 
 The main workflows were also checked in Chrome, on desktop and phone sizes, in development mode and with the production build.
 
+## AI development experience
+
+I used two AI tools. **Claude Code** wrote most of the first version from the decisions I made about the idea, roles, language and hosting. I then used **Code0** to understand the code, build and test a new feature, and review security. In Code0, I used Claude as the AI provider.
+
+### 1. Understanding the login flow
+
+- **What Code0 did:** explained how a login travels from the form to the protected API routes, naming each file in order.
+- **What I verified:** in the browser's developer tools, the login cookie is marked `HttpOnly` and `SameSite=Strict`, and `document.cookie` does not show the token. After deleting the cookie, the app sends you back to the login page.
+- **Outcome:** a clear map of the login code, and proof that scripts on the page cannot read the token.
+
+![Code0 explaining the login flow file by file](docs/screenshots/code0-login-flow.png)
+
+### 2. Building the CSV export
+
+- **What Code0 did:** asked which columns to include, wrote a plan, waited for approval, and then added the API endpoint and the **Export CSV** button.
+- **What I decided:** I chose the list columns plus the description. I approved the plan with one change: the button also had to drop `limit`, because `/incidents?limit=3` would have made the export fail. That gap was found while checking the plan with Claude Code.
+- **What I verified:** I downloaded three files. Filtering by unresolved gave exactly the unresolved incidents. An incident titled `=1+1 test formula` was exported as text, not as a formula. Exporting from `/incidents?limit=3` gave every incident, not just three.
+- **Outcome:** a working export that follows the structure of the existing code.
+
+![The plan Code0 wrote for the CSV export](docs/screenshots/code0-export-plan.png)
+
+### 3. Testing the export
+
+- **What Code0 did:** its Test Writer agent wrote 9 tests for login, filters, paging, formula protection, and commas and quotes. One failed at first because it expected a slightly different file name header, and Code0 corrected the test.
+- **How it was verified:** the full test suite, the linter and the build were run again outside Code0, and GitHub Actions runs them on every push.
+- **Outcome:** 42 passing tests.
+
+### 4. Reviewing security
+
+- **What Code0 did:** reviewed the whole project and reported 8 findings, none of them critical or high. Each came with steps to reproduce it.
+- **How it was verified:** three findings were reproduced against a running server, fixed with Claude Code, and measured again.
+
+| Finding | Before | After |
+|---|---|---|
+| Login answered faster for unknown emails, which revealed who has an account | About 6 ms, compared with 86 ms | About 86 ms for both |
+| No limit on creating accounts | 25 of 25 accepted | Stops after 20 per hour |
+| No limit on exports | 25 of 25 accepted | Stops after 10 per minute |
+
+- **Outcome:** the three fixes above. The remaining findings are accepted for a demo, and the important ones are listed under known limitations.
+
 ## Known limitations
 
+- Anyone can create an account and gets full member access. Real use would need invitations or approval by an admin.
+- Demo mode offers a public admin login. It is only meant for the online demo.
+- The CSV export is built in memory, which would be too slow for a very large number of incidents. Its dates are in UTC.
+- If an export fails, for example because the login expired, the browser shows the error as plain JSON.
 - There is no email verification or password reset.
 - Logging out removes the cookie from the browser, but a copied token would stay valid until it expires after 7 days.
 - Pages do not update live. Reload to see changes made by other people.

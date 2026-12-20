@@ -51,13 +51,27 @@ export function IncidentsPage() {
   });
   const services = serviceData?.services ?? [];
 
+  // The export always has every match, so it does not accept page or limit.
+  const exportParams = new URLSearchParams(params);
+  exportParams.delete('page');
+  exportParams.delete('limit');
+
   return (
     <>
       <div className="page-header">
         <h1>Incidents</h1>
-        <Link to="/incidents/new" className="button button-primary">
-          Report incident
-        </Link>
+        <div className="button-row">
+          <a
+            href={api.exportIncidentsUrl(Object.fromEntries(exportParams))}
+            className="button"
+            download
+          >
+            Export CSV
+          </a>
+          <Link to="/incidents/new" className="button button-primary">
+            Report incident
+          </Link>
+        </div>
       </div>
 
       <form
