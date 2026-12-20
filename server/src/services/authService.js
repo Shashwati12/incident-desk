@@ -1,0 +1,23 @@
+import bcrypt from 'bcryptjs';
+import { User } from '../models/User.js';
+import { AppError } from '../utils/AppError.js';
+
+const BCRYPT_ROUNDS = 10;
+
+export function hashPassword(password) {
+  return bcrypt.hash(password, BCRYPT_ROUNDS);
+}
+
+/** New accounts are always members. Only an admin can promote someone. */
+export async function registerUser({ name, email, password }) {
+  return User.create({ name, email, passwordHash: await hashPassword(password) });
+}
+
+export async function checkCredentials({ email, password }) {
+  const user = await User.findOne({ email }).select('+passwordHash');
+  const matches = user && (await bcrypt.compare(password, user.passwordHash));
+
+  // Same message either way, so the form does not reveal which part was wrong.
+  if (!matches) throw new AppError(401, 'Incorrect email or password');
+  return user;
+}
