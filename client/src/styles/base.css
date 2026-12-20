@@ -1,0 +1,141 @@
+:root {
+  color-scheme: light;
+  --page: #f3f5f7;
+  --surface: #ffffff;
+  --text: #14212e;
+  --text-muted: #566573;
+  --line: #d5dce2;
+  --line-strong: #84919d;
+  --header: #17324d;
+  --accent: #1b5fa8;
+  --accent-hover: #164e8b;
+  --on-accent: #ffffff;
+  --danger: #b3262a;
+  --danger-soft: #fdeeee;
+  --neutral-soft: #e7ebef;
+
+  --critical: #dc3c3d;
+  --high: #f18a59;
+  --medium: #fbb315;
+  --low: #84919d;
+  --resolved: #1a7a2c;
+  --resolved-soft: #e3f3e6;
+  --open: #a3341c;
+  --open-soft: #fcebe5;
+  --investigating: #1b5fa8;
+  --investigating-soft: #e4eefa;
+
+  --radius: 6px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #10171e;
+    --surface: #18222c;
+    --text: #e7edf2;
+    --text-muted: #9fadb9;
+    --line: #2d3a46;
+    --line-strong: #6d7c89;
+    --header: #0b2238;
+    --accent: #7db4ee;
+    --accent-hover: #a0c9f4;
+    --on-accent: #0c1c2c;
+    --danger: #f58a8b;
+    --danger-soft: #3a1e21;
+    --neutral-soft: #26323d;
+
+    --resolved: #7fd18e;
+    --resolved-soft: #17351e;
+    --open: #f5a68f;
+    --open-soft: #3d231b;
+    --investigating: #92c1f2;
+    --investigating-soft: #1a3350;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font:
+    1rem/1.5 system-ui,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 0.75rem;
+  line-height: 1.25;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: 1.65rem;
+}
+
+h2 {
+  font-size: 1.1rem;
+}
+
+h3 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+p {
+  margin: 0 0 1rem;
+}
+
+a {
+  color: var(--accent);
+}
+
+a:hover {
+  color: var(--accent-hover);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+main:focus {
+  outline: none;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 1;
+  padding: 0.5rem 1rem;
+  background: var(--surface);
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
