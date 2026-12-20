@@ -1,4 +1,6 @@
-# Render blueprint: one web service runs the API and serves the built React app.
+# Render blueprint for the PUBLIC DEMO: one web service runs the API and serves
+# the built React app. For real use, set DEMO_MODE to "false" first, because demo
+# mode offers a public admin login.
 services:
   - type: web
     name: incident-desk
