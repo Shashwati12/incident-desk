@@ -1,0 +1,22 @@
+# Render blueprint: one web service runs the API and serves the built React app.
+services:
+  - type: web
+    name: incident-desk
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Wipes the database and reloads the sample data on every start.
+      - key: DEMO_MODE
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      # Entered by hand in the Render dashboard, never stored in the repository.
+      - key: MONGO_URI
+        sync: false
