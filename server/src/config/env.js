@@ -14,6 +14,7 @@ const envSchema = z.object({
     .string({ error: 'JWT_SECRET is required' })
     .min(32, 'JWT_SECRET must be at least 32 characters')
     .refine((value) => !value.startsWith('replace-me'), 'JWT_SECRET still has its example value'),
+  TRUSTED_PROXIES: z.coerce.number().int().min(0).default(0),
   DEMO_MODE: z
     .enum(['true', 'false'])
     .default('false')

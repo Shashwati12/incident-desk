@@ -114,6 +114,7 @@ These go in `server/.env`.
 | `JWT_SECRET` | Signs login tokens. At least 32 characters |
 | `PORT` | Port of the API. Default: `5000` |
 | `NODE_ENV` | `development` or `production` |
+| `TRUSTED_PROXIES` | How many proxies stand in front of the server, so that rate limits count real visitors. Default: `0` |
 | `DEMO_MODE` | `true` offers demo accounts on the login page and **resets all data every time the server starts**. Default: `false` |
 
 ## Architecture

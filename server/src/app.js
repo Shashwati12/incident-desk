@@ -17,8 +17,10 @@ const clientBuild = path.resolve(
 export function createApp() {
   const app = express();
 
-  // The host's proxy passes on the visitor's IP, which the rate limiter needs.
-  if (isProduction) app.set('trust proxy', 1);
+  // Hosting adds proxies in front of the app. Express needs their exact number to
+  // find the visitor's IP for the rate limiter: too few gives a proxy's address,
+  // too many lets visitors fake theirs.
+  app.set('trust proxy', env.TRUSTED_PROXIES);
 
   app.use(helmet());
   app.use(express.json({ limit: '100kb' }));
