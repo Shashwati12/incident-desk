@@ -3,6 +3,7 @@ import { Incident } from '../models/Incident.js';
 import { Service } from '../models/Service.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
+import { toCsv } from '../utils/csv.js';
 
 const SUMMARY_FIELDS = [
   { path: 'service', select: 'name' },
@@ -10,6 +11,21 @@ const SUMMARY_FIELDS = [
   { path: 'reporter', select: 'name' },
 ];
 const DETAIL_FIELDS = [...SUMMARY_FIELDS, { path: 'timeline.author', select: 'name' }];
+const NEWEST_FIRST = { createdAt: -1, _id: -1 };
+
+// A deleted service or user leaves the reference empty after populate.
+const EXPORT_COLUMNS = [
+  { header: 'ID', value: (incident) => incident.id },
+  { header: 'Title', value: (incident) => incident.title },
+  { header: 'Status', value: (incident) => incident.status },
+  { header: 'Severity', value: (incident) => incident.severity },
+  { header: 'Service', value: (incident) => incident.service?.name },
+  { header: 'Assignee', value: (incident) => incident.assignee?.name },
+  { header: 'Reporter', value: (incident) => incident.reporter?.name },
+  { header: 'Created', value: (incident) => incident.createdAt?.toISOString() },
+  { header: 'Resolved', value: (incident) => incident.resolvedAt?.toISOString() },
+  { header: 'Description', value: (incident) => incident.description },
+];
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -37,18 +53,23 @@ async function findIncidentOrFail(id) {
   return incident;
 }
 
-export async function listIncidents({ search, page, limit, ...filters }) {
+function buildListQuery({ search, ...filters }) {
   // Drop filters that were not sent, then add the title search.
   const query = Object.fromEntries(
     Object.entries(filters).filter(([, value]) => value !== undefined),
   );
   if (query.status === 'unresolved') query.status = { $ne: 'resolved' };
   if (search) query.title = { $regex: escapeRegex(search), $options: 'i' };
+  return query;
+}
+
+export async function listIncidents({ page, limit, ...filters }) {
+  const query = buildListQuery(filters);
 
   const [incidents, total] = await Promise.all([
     Incident.find(query)
       .select('-timeline -description')
-      .sort({ createdAt: -1, _id: -1 })
+      .sort(NEWEST_FIRST)
       .skip((page - 1) * limit)
       .limit(limit)
       .populate(SUMMARY_FIELDS),
