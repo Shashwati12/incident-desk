@@ -7,7 +7,12 @@ export async function list(req, res) {
 export async function exportCsv(req, res) {
   const csv = await incidentService.exportIncidents(req.valid.query);
   const date = new Date().toISOString().slice(0, 10);
-  res.attachment(`incidents-${date}.csv`).type('text/csv; charset=utf-8').send(csv);
+  // The file holds every matching incident, so no browser or proxy should keep a copy.
+  res
+    .set('Cache-Control', 'no-store')
+    .attachment(`incidents-${date}.csv`)
+    .type('text/csv; charset=utf-8')
+    .send(csv);
 }
 
 export async function get(req, res) {

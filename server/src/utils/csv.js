@@ -1,8 +1,10 @@
 // Spreadsheet apps run a cell that starts with one of these as a formula.
-const FORMULA_START = /^[=+\-@\t\r]/;
+// Leading whitespace is skipped too, so the guard does not rely on input
+// having been trimmed before it was saved.
+const FORMULA_START = /^[\t\r\n]|^\s*[=+\-@]/;
 
 // Excel needs the byte order mark to read the file as UTF-8.
-const BOM = '﻿';
+const BOM = '\uFEFF';
 
 /** Quotes one value, and makes text that looks like a formula show as text. */
 function toCell(value) {

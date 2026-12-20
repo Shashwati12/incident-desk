@@ -13,7 +13,7 @@ const SUMMARY_FIELDS = [
 const DETAIL_FIELDS = [...SUMMARY_FIELDS, { path: 'timeline.author', select: 'name' }];
 const NEWEST_FIRST = { createdAt: -1, _id: -1 };
 
-// A deleted service or user leaves the reference empty after populate.
+// An unassigned incident has no assignee after populate, so names are read with ?.
 const EXPORT_COLUMNS = [
   { header: 'ID', value: (incident) => incident.id },
   { header: 'Title', value: (incident) => incident.title },
