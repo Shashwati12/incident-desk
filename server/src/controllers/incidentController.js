@@ -4,6 +4,12 @@ export async function list(req, res) {
   res.json(await incidentService.listIncidents(req.valid.query));
 }
 
+export async function exportCsv(req, res) {
+  const csv = await incidentService.exportIncidents(req.valid.query);
+  const date = new Date().toISOString().slice(0, 10);
+  res.attachment(`incidents-${date}.csv`).type('text/csv; charset=utf-8').send(csv);
+}
+
 export async function get(req, res) {
   res.json({ incident: await incidentService.getIncident(req.valid.params.id) });
 }

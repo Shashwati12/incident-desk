@@ -7,6 +7,7 @@ import {
   addUpdateSchema,
   changeStatusSchema,
   createIncidentSchema,
+  exportIncidentsSchema,
   listIncidentsSchema,
   updateIncidentSchema,
 } from '../validators/incidentValidators.js';
@@ -17,6 +18,8 @@ incidentRoutes.use(requireAuth);
 
 incidentRoutes.get('/', validate({ query: listIncidentsSchema }), controller.list);
 incidentRoutes.post('/', validate({ body: createIncidentSchema }), controller.create);
+// Before '/:id', which would read "export" as an incident id.
+incidentRoutes.get('/export', validate({ query: exportIncidentsSchema }), controller.exportCsv);
 incidentRoutes.get('/:id', validate({ params: idParams }), controller.get);
 incidentRoutes.patch(
   '/:id',

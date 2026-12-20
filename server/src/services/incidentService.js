@@ -79,6 +79,15 @@ export async function listIncidents({ page, limit, ...filters }) {
   return { incidents, total, page, pages: Math.max(1, Math.ceil(total / limit)) };
 }
 
+/** Every incident that matches the filters, as a CSV file. */
+export async function exportIncidents(filters) {
+  const incidents = await Incident.find(buildListQuery(filters))
+    .select('-timeline')
+    .sort(NEWEST_FIRST)
+    .populate(SUMMARY_FIELDS);
+  return toCsv(EXPORT_COLUMNS, incidents);
+}
+
 export async function getIncident(id) {
   const incident = await findIncidentOrFail(id);
   return incident.populate(DETAIL_FIELDS);
