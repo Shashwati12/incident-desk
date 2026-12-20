@@ -83,6 +83,21 @@ describe('listing incidents', () => {
     expect(page.body.incidents).toHaveLength(1);
   });
 
+  it('can list everything that is not resolved yet', async () => {
+    const { agent } = await loginAs();
+    const open = await createIncident(agent);
+    const investigating = await createIncident(agent);
+    const resolved = await createIncident(agent);
+    await setStatus(agent, investigating._id, 'investigating').expect(200);
+    await setStatus(agent, resolved._id, 'investigating').expect(200);
+    await setStatus(agent, resolved._id, 'resolved', RESOLUTION).expect(200);
+
+    const { body } = await agent.get('/api/incidents?status=unresolved').expect(200);
+    expect(body.incidents.map((incident) => incident._id).sort()).toEqual(
+      [open._id, investigating._id].sort(),
+    );
+  });
+
   it('rejects filters it does not understand', async () => {
     const { agent } = await loginAs();
     await agent.get('/api/incidents?status=broken').expect(400);

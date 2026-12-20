@@ -42,6 +42,7 @@ export async function listIncidents({ search, page, limit, ...filters }) {
   const query = Object.fromEntries(
     Object.entries(filters).filter(([, value]) => value !== undefined),
   );
+  if (query.status === 'unresolved') query.status = { $ne: 'resolved' };
   if (search) query.title = { $regex: escapeRegex(search), $options: 'i' };
 
   const [incidents, total] = await Promise.all([

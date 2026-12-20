@@ -36,7 +36,7 @@ export const addUpdateSchema = z.object({
 
 // Strict, so a mistyped filter is an error instead of silently returning everything.
 export const listIncidentsSchema = z.strictObject({
-  status: z.enum(STATUSES).optional(),
+  status: z.enum([...STATUSES, 'unresolved']).optional(),
   severity: z.enum(SEVERITIES).optional(),
   service: objectId.optional(),
   assignee: objectId.optional(),
