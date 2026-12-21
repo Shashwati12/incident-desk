@@ -8,6 +8,8 @@ Incident Desk helps small engineering teams track outages from the first report 
 
 **The solution:** every incident gets one page with an owner, a severity, a status and a timeline of everything that happened. A dashboard shows what is broken now and how long fixes usually take.
 
+**Live demo:** <https://incident-desk-pwgh.onrender.com>. Use the **Log in as admin** or **Log in as member** buttons. It runs on a free plan, so the first visit after a quiet period can take about a minute. The sample data is reloaded every time the server restarts.
+
 ![Dashboard with open incidents, severity and average time to resolve](docs/screenshots/dashboard.png)
 
 ## Features
@@ -237,15 +239,16 @@ I used two AI tools. **Claude Code** wrote most of the first version from the de
 ### 4. Reviewing security
 
 - **What Code0 did:** reviewed the whole project and reported 8 findings, none of them critical or high. Each came with steps to reproduce it.
-- **How it was verified:** three findings were reproduced against a running server, fixed with Claude Code, and measured again.
+- **How it was verified:** four findings were reproduced against a running server, fixed with Claude Code, and measured again. The last one could only be checked on the live site.
 
 | Finding | Before | After |
 |---|---|---|
 | Login answered faster for unknown emails, which revealed who has an account | About 6 ms, compared with 86 ms | About 86 ms for both |
 | No limit on creating accounts | 25 of 25 accepted | Stops after 20 per hour |
 | No limit on exports | 25 of 25 accepted | Stops after 10 per minute |
+| On Render, the login limit counted Render's servers instead of visitors | 5 failed logins were spread over separate counters, so visitors shared them | One steady count, even with a faked IP address |
 
-- **Outcome:** the three fixes above. The remaining findings are accepted for a demo, and the important ones are listed under known limitations.
+- **Outcome:** the four fixes above. The remaining findings are accepted for a demo, and the important ones are listed under known limitations.
 
 ## Known limitations
 
