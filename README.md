@@ -22,6 +22,15 @@ Incident Desk helps small engineering teams track outages from the first report 
 - **Dashboard:** open work by severity and service, incidents without an assignee, and average time to resolve.
 - **Works everywhere:** usable on phones, and follows the light or dark setting of your device.
 
+## User workflows
+
+1. **Report an incident:** click **Report incident**, then enter a title, a description, the affected service and a severity. An assignee is optional. The incident starts as **open**.
+2. **Work on it:** on the incident page, click **Start investigating**. Post updates as you learn more, and edit the severity or assignee if they change.
+3. **Resolve it:** write how it was fixed and click **Mark as resolved**. The page shows how long the incident lasted. If the problem comes back, click **Reopen**.
+4. **See what needs attention:** the dashboard shows unresolved incidents by severity and service, and those waiting for an assignee. Each number links to the matching list.
+5. **Find and share incidents:** search and filter the list, then copy the address or click **Export CSV**.
+6. **Set up the team (admins):** add the services your team runs, and make other users admins.
+
 | Action | Member | Admin |
 |---|:-:|:-:|
 | View, report, edit, assign and export incidents | ✓ | ✓ |
@@ -208,6 +217,17 @@ Errors always have the same shape, so the website can show each message next to 
 `npm test` runs the API tests against a real MongoDB, in a separate `incident-desk-test` database. They cover registration and login, roles, validation, searching and filtering, the status workflow, two people changing a status at the same time, the CSV export, and the dashboard numbers. GitHub Actions runs the linter, the tests and the production build on every push.
 
 The main workflows were also checked in Chrome, on desktop and phone sizes, in development mode and with the production build.
+
+## Bugs found and fixed
+
+| Bug | How it was found | Fix |
+|---|---|---|
+| A mistyped filter, such as `status[$ne]=open`, was silently ignored, so the list showed every incident | An API test expected an error and got a full list | Filters are checked strictly, so an unknown one returns an error |
+| A dashboard count did not match its list: "Critical: 1" opened a list of 2 | Comparing the dashboard with the list in the browser | The list counted resolved incidents too. The dashboard now links to unresolved incidents only, through a new `unresolved` filter |
+| On phones, the status steps ran into each other ("InvestigatingResolved") | Screenshots at phone size | Spacing and a smaller font on small screens |
+| Export CSV would fail with an error on `/incidents?limit=3` | Reviewing Code0's plan before approving it | The button drops `limit` as well as `page` |
+| A new export test failed on the format of the file name | The first test run | The test was wrong, not the app, so the test was corrected |
+| Security problems in logins, registrations, exports and rate limiting on Render | Code0's security review, confirmed by measuring | See the table below |
 
 ## AI development experience
 
